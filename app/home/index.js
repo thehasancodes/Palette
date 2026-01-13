@@ -9,6 +9,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Categories from "../../components/categories";
 import { theme } from "../../constants/theme";
 import { hp, wp } from "../../helpers/common";
 
@@ -17,6 +18,12 @@ const HomeScreen = () => {
   const paddingTop = top > 0 ? top + 10 : 30;
   const [search, setSearch] = useState("");
   const searchInputRef = useRef(null);
+  const [activeCategory, setActiveCategory] = useState(null);
+
+  const handleChangeCategory = (cat) => {
+    setActiveCategory(cat);
+  };
+  console.log("ActiveCategory :", activeCategory);
   return (
     <View style={[styles.container, { paddingTop }]}>
       <View style={styles.header}>
@@ -58,6 +65,12 @@ const HomeScreen = () => {
               />
             </Pressable>
           )}
+        </View>
+        <View style={styles.categories}>
+          <Categories
+            activeCategory={activeCategory}
+            handleChangeCategory={handleChangeCategory}
+          />
         </View>
       </ScrollView>
     </View>
