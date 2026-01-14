@@ -1,4 +1,5 @@
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { FlatList, Pressable, StyleSheet, Text } from "react-native";
+import Animated, { FadeInRight } from "react-native-reanimated";
 import { data } from "../constants/data";
 import { theme } from "../constants/theme";
 import { hp, wp } from "../helpers/common";
@@ -21,15 +22,24 @@ const Categories = ({ activeCategory, handleChangeCategory }) => {
   );
 };
 const CategoryItem = ({ title, index, isActive, handleChangeCategory }) => {
+  let textColor = isActive ? theme.colors.white : theme.colors.neutral(0.8);
+  let backgroundColor = isActive
+    ? theme.colors.neutral(0.8)
+    : theme.colors.white;
   return (
-    <View>
+    <Animated.View
+      entering={FadeInRight.delay(index * 200)
+        .duration(1000)
+        .springify()
+        .damping(14)}
+    >
       <Pressable
         onPress={() => handleChangeCategory(isActive ? null : title)}
-        style={[styles.category]}
+        style={[styles.category, { backgroundColor }]}
       >
-        <Text style={[styles.title]}>{title}</Text>
+        <Text style={[styles.title, { textColor }]}>{title}</Text>
       </Pressable>
-    </View>
+    </Animated.View>
   );
 };
 
