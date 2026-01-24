@@ -1,5 +1,7 @@
 import { Feather, FontAwesome6, Ionicons } from "@expo/vector-icons";
-import { useEffect, useRef, useState } from "react";
+import { useRouter } from "expo-router";
+import { debounce } from "lodash";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Pressable,
   ScrollView,
@@ -14,6 +16,7 @@ import Categories from "../../components/categories";
 import ImageGrid from "../../components/imageGrid";
 import { theme } from "../../constants/theme";
 import { hp, wp } from "../../helpers/common";
+
 const HomeScreen = () => {
   const { top } = useSafeAreaInsets();
   const paddingTop = top > 0 ? top + 10 : 30;
@@ -21,11 +24,66 @@ const HomeScreen = () => {
   const searchInputRef = useRef(null);
   const [images, setImages] = useState([]);
   const [activeCategory, setActiveCategory] = useState(null);
+  const scrollRef = useRef(null);
+  const router = useRouter();
+  const [isEndReached, setIsEndReached] = useState(false);
+
+  var page = 1;
+  const handleSearch = (text) => {
+    console.log("Searching for ...", text);
+    setSearch(text);
+    if (text.length > 2) {
+      //search for text
+      page = 1;
+      setImages([]);
+      setActiveCategory(null);
+      fetchImages({ page, q: text }, false);
+    } else if (text == "") {
+      //reset results
+      page = 1;
+      setImages([]);
+      searchInputRef?.current?.clear();
+      setActiveCategory(null);
+      fetchImages({ page }, false);
+    }
+  };
+
+  const clearSearch = () => {
+    setSearch("");
+    searchInputRef?.current?.clear();
+  };
+  const handleTextDebounce = useCallback(debounce(handleSearch, 400), []);
+
+  const handleScroll = (event) => {
+    const contentHeight = event.nativeEvent.contentSize.height;
+    const scrollViewHeight = event.nativeEvent.layoutMeasurement.height;
+    const scrollOffset = event.nativeEvent.contentOffset.y;
+    const bottomPosition = contentHeight - scrollViewHeight;
+    if (scrollOffset >= bottomPosition - 1) {
+      if (!isEndReached) {
+        setIsEndReached(true);
+        console.log("reached the bottom of scrollview");
+        ++page;
+        let params = {
+          page,
+        };
+        if (activeCategory) params.category = activeCategory;
+        if (search) params.q = search;
+        fetchImages(params);
+      }
+    } else if (isEndReached) {
+      setIsEndReached(false);
+    }
+  };
+
   useEffect(() => {
     fetchImages();
   }, []);
-  const fetchImages = async (params = { page: 1 }, append = false) => {
+
+  const fetchImages = async (params = { page: 1 }, append = true) => {
+    // console.log(params, append);
     let res = await apiCall(params);
+
     if (res.success && res?.data?.hits) {
       if (append) {
         setImages([...images, ...res.data.hits]);
@@ -37,12 +95,27 @@ const HomeScreen = () => {
 
   const handleChangeCategory = (cat) => {
     setActiveCategory(cat);
+    clearSearch();
+    setImages([]);
+    page = 1;
+    let params = {
+      page,
+    };
+    if (cat) params.category = cat;
+    fetchImages(params, false);
   };
-  console.log("ActiveCategory :", activeCategory);
+
+  const handleScrollUp = () => {
+    scrollRef?.current?.scrollTo({
+      y: 0,
+      animated: true,
+    });
+  };
+
   return (
     <View style={[styles.container, { paddingTop }]}>
       <View style={styles.header}>
-        <Pressable>
+        <Pressable onPress={handleScrollUp}>
           <Text style={styles.title}>Pixels</Text>
         </Pressable>
         <Pressable>
@@ -53,7 +126,12 @@ const HomeScreen = () => {
           />
         </Pressable>
       </View>
-      <ScrollView contentContainerStyle={{ gap: 15 }}>
+      <ScrollView
+        onScroll={handleScroll}
+        scrollEventThrottle={5}
+        ref={scrollRef}
+        contentContainerStyle={{ gap: 15 }}
+      >
         {/* search bar */}
         <View style={styles.searchBar}>
           <View style={styles.searchIcon}>
@@ -65,14 +143,16 @@ const HomeScreen = () => {
           </View>
           <TextInput
             placeholder="Search for photos.."
-            style={styles.searchInput}
-            value={search}
             ref={searchInputRef}
-            onChangeText={(value) => setSearch(value)}
+            style={styles.searchInput}
+            onChangeText={handleTextDebounce}
           />
 
           {search && (
-            <Pressable style={styles.closeIcon}>
+            <Pressable
+              onPress={() => handleSearch("")}
+              style={styles.closeIcon}
+            >
               <Ionicons
                 name="close"
                 size={24}
@@ -87,7 +167,9 @@ const HomeScreen = () => {
             handleChangeCategory={handleChangeCategory}
           />
         </View>
-        <View>{images.length > 0 && <ImageGrid images={images} />}</View>
+        <View>
+          {images.length > 0 && <ImageGrid images={images} router={router} />}
+        </View>
       </ScrollView>
     </View>
   );

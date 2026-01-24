@@ -2,7 +2,7 @@ import { FlashList } from "@shopify/flash-list";
 import { StyleSheet, View } from "react-native";
 import { getColumnCount, wp } from "../helpers/common";
 import ImageCard from "./imageCard";
-const ImageGrid = ({ images }) => {
+const ImageGrid = ({ images, router }) => {
   const columns = getColumnCount();
   return (
     <View style={styles.container}>
@@ -13,7 +13,12 @@ const ImageGrid = ({ images }) => {
         intialNumToRender={1000}
         contentContainerStyle={styles.listContainerStyle}
         renderItem={({ item, index }) => (
-          <ImageCard item={item} index={index} columns={columns} />
+          <ImageCard
+            item={item}
+            router={router}
+            index={index}
+            columns={columns}
+          />
         )}
         estimatedItemSize={200}
       />
